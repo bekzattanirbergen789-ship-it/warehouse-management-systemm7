@@ -1,0 +1,285 @@
+##### 06_business_analysis.sql #####
+
+--- B1: Қоймалар бойынша жалпы капиталдану (қалдық * сатып алу бағасы)
+SELECT w.warehouse_name,
+       SUM(ws.quantity) AS units,
+       SUM(ws.quantity * p.purchase_price) AS stock_capitalization
+FROM warehouse_stock ws
+INNER JOIN warehouses w ON w.warehouse_id = ws.warehouse_id
+INNER JOIN products p ON p.product_id = ws.product_id
+GROUP BY w.warehouse_id, w.warehouse_name
+ORDER BY stock_capitalization DESC;
+
++------------------------------+-------+----------------------+
+| warehouse_name               | units | stock_capitalization |
++------------------------------+-------+----------------------+
+| Capital Warehouse Astana     | 45470 | 1 210 785 500        |
+| Central Warehouse Almaty     | 50875 | 1 178 070 400        |
+| South Hub Shymkent           | 20418 | 518 543 200          |
+| Kostanay Distribution Center | 17848 | 463 201 500          |
+| West Hub Aktobe              | 19546 | 448 447 600          |
+| Central Hub Karaganda        | 19773 | 440 923 200          |
+| East Hub Oskemen             | 15866 | 411 292 800          |
+| Taraz Distribution Center    | 16034 | 406 997 900          |
+| Atyrau Distribution Center   | 14681 | 354 187 700          |
+| Pavlodar Distribution Center | 14606 | 330 425 200          |
++------------------------------+-------+----------------------+
+(10 жол)
+
+--- B2: Категория бойынша капиталдану және үлесі
+SELECT c.category_name,
+       SUM(ws.quantity * p.purchase_price) AS capitalization,
+       ROUND(SUM(ws.quantity * p.purchase_price) * 100.0 /
+             (SELECT SUM(ws2.quantity * p2.purchase_price) FROM warehouse_stock ws2 INNER JOIN products p2 ON p2.product_id = ws2.product_id), 2) AS share_pct
+FROM warehouse_stock ws
+INNER JOIN products p ON p.product_id = ws.product_id
+INNER JOIN categories c ON c.category_id = p.category_id
+GROUP BY c.category_id, c.category_name
+ORDER BY capitalization DESC;
+
++---------------------+----------------+-----------+
+| category_name       | capitalization | share_pct |
++---------------------+----------------+-----------+
+| Auto Parts          | 901 928 300    | 15.65     |
+| Tools               | 729 401 200    | 12.66     |
+| Sports              | 703 575 200    | 12.21     |
+| Home Appliances     | 580 264 200    | 10.07     |
+| Furniture           | 475 844 300    | 8.26      |
+| Electronics         | 466 344 300    | 8.09      |
+| Pet Supplies        | 421 718 100    | 7.32      |
+| Toys                | 371 408 300    | 6.44      |
+| Clothing            | 307 547 500    | 5.34      |
+| Cosmetics           | 222 166 500    | 3.86      |
+| Building Materials  | 173 037 900    | 3         |
+| Beverages           | 171 831 900    | 2.98      |
+| Household Chemicals | 108 953 200    | 1.89      |
+| Food                | 82 250 700     | 1.43      |
+| Stationery          | 46 603 400     | 0.81      |
++---------------------+----------------+-----------+
+(15 жол)
+
+--- B3: Баяу қозғалатын тауарлар (Deadstock) – 2026-06-01-ден бері жөнелтілмеген, бірақ қалдығы бар
+SELECT p.product_id, p.product_name, SUM(ws.quantity) AS units_on_hand,
+       SUM(ws.quantity * p.purchase_price) AS frozen_capital,
+       MAX(m.last_out) AS last_shipment
+FROM products p
+INNER JOIN warehouse_stock ws ON ws.product_id = p.product_id
+LEFT JOIN (SELECT product_id, MAX(movement_date) AS last_out
+           FROM stock_movements WHERE movement_type = 'OUT' GROUP BY product_id) m ON m.product_id = p.product_id
+GROUP BY p.product_id, p.product_name
+HAVING MAX(m.last_out) IS NULL OR MAX(m.last_out) < '2026-06-01'
+ORDER BY frozen_capital DESC
+LIMIT 15;
+
++------------+-------------------------+---------------+----------------+---------------------+
+| product_id | product_name            | units_on_hand | frozen_capital | last_shipment       |
++------------+-------------------------+---------------+----------------+---------------------+
+| 137        | Spark Plugs Set Premium | 2327          | 143 343 200    | NULL                |
+| 139        | Wiper Blades Premium    | 1107          | 78 154 200     | 2026-02-14 16:26:12 |
+| 129        | Air Filter              | 1733          | 77 638 400     | 2025-05-14 15:51:08 |
+| 20         | Steam Iron              | 1211          | 75 445 300     | NULL                |
+| 115        | Dumbbells 5kg           | 1599          | 71 475 300     | NULL                |
+| 197        | Cement 25kg             | 1733          | 68 973 400     | 2026-05-15 13:17:09 |
+| 11         | Smart Watch Premium     | 1205          | 60 491 000     | 2026-04-14 11:24:10 |
+| 182        | Dining Table Premium    | 177           | 58 356 900     | 2026-04-30 13:08:39 |
+| 116        | Jump Rope               | 1027          | 58 230 900     | 2026-01-13 17:31:08 |
+| 87         | Winter Jacket           | 1991          | 56 743 500     | NULL                |
+| 177        | Writing Desk Premium    | 1577          | 53 775 700     | 2025-05-01 14:47:36 |
+| 100        | Remote Control Car      | 2626          | 51 732 200     | 2025-03-28 11:51:48 |
+| 200        | Putty 20kg              | 1138          | 50 413 400     | 2026-04-20 17:19:20 |
+| 3          | Power Bank 20000mAh     | 2046          | 49 717 800     | 2026-04-27 17:48:03 |
+| 103        | Board Game              | 2156          | 47 647 600     | 2025-04-12 09:03:58 |
++------------+-------------------------+---------------+----------------+---------------------+
+(15 жол)
+
+--- B4: Жеткізушілер рейтингі – көлем, уақытылық және ақау үлесі бойынша
+SELECT s.company_name, s.rating AS declared_rating,
+       COUNT(DISTINCT po.po_id) AS orders_received,
+       SUM(po.total_amount) AS spend,
+       ROUND(AVG(DATEDIFF(gr.receipt_date, po.order_date)), 1) AS avg_lead_days,
+       ROUND(SUM(CASE WHEN gr.receipt_date <= po.expected_delivery_date THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 1) AS on_time_pct
+FROM suppliers s
+INNER JOIN purchase_orders po ON po.supplier_id = s.supplier_id
+INNER JOIN goods_receipts gr ON gr.po_id = po.po_id
+GROUP BY s.supplier_id, s.company_name, s.rating
+ORDER BY on_time_pct DESC, avg_lead_days ASC
+LIMIT 10;
+
++---------------------+-----------------+-----------------+----------------+---------------+-------------+
+| company_name        | declared_rating | orders_received | spend          | avg_lead_days | on_time_pct |
++---------------------+-----------------+-----------------+----------------+---------------+-------------+
+| Shymkent Home Goods | 3.8             | 12              | 101 149 628.46 | 12.1          | 75          |
+| Mangystau Tools     | 4.1             | 13              | 166 043 777.47 | 12.3          | 69.2        |
+| Zhetysu Foods       | 3.3             | 16              | 151 035 698.34 | 14.2          | 62.5        |
+| Tengri Supply       | 3.3             | 8               | 56 867 451.19  | 16.5          | 62.5        |
+| Aral Distribution   | 4.3             | 17              | 210 188 591.77 | 13.4          | 58.8        |
+| Altyn Group         | 3.8             | 12              | 114 811 265.60 | 13.1          | 58.3        |
+| Dala Premium Goods  | 3               | 12              | 51 563 331.26  | 14.8          | 58.3        |
+| Steppe Distribution | 4.3             | 14              | 124 143 636.38 | 12.9          | 57.1        |
+| Irtysh Commerce     | 4.3             | 16              | 116 951 843.07 | 14.9          | 56.3        |
+| Kostanay Agro Trade | 2.4             | 11              | 109 585 751.83 | 11.6          | 54.5        |
++---------------------+-----------------+-----------------+----------------+---------------+-------------+
+(10 жол)
+
+--- B5: Минималды қалдықты авто-бақылау – тапсырыс беру қажет тауарлар (жоспар: min * 3 деңгейіне дейін толтыру)
+SELECT w.warehouse_name, p.product_name, ws.quantity, p.min_stock_level,
+       (p.min_stock_level * 3 - ws.quantity) AS suggested_order_qty,
+       s.company_name AS supplier
+FROM warehouse_stock ws
+INNER JOIN warehouses w ON w.warehouse_id = ws.warehouse_id
+INNER JOIN products p ON p.product_id = ws.product_id
+INNER JOIN suppliers s ON s.supplier_id = p.supplier_id
+WHERE ws.quantity < p.min_stock_level
+ORDER BY suggested_order_qty DESC
+LIMIT 15;
+
++------------------------------+---------------------------+----------+-----------------+---------------------+---------------------+
+| warehouse_name               | product_name              | quantity | min_stock_level | suggested_order_qty | supplier            |
++------------------------------+---------------------------+----------+-----------------+---------------------+---------------------+
+| East Hub Oskemen             | Iced Tea 1L Premium       | 9        | 60              | 171                 | Altai Materials     |
+| South Hub Shymkent           | Hand Cream                | 12       | 60              | 168                 | Tengri Supply       |
+| Pavlodar Distribution Center | Hoodie                    | 9        | 59              | 168                 | Baiterek Partners   |
+| Taraz Distribution Center    | Hoodie                    | 9        | 59              | 168                 | Baiterek Partners   |
+| Central Hub Karaganda        | Shampoo                   | 5        | 57              | 166                 | Tengri Supply       |
+| Capital Warehouse Astana     | Iced Tea 1L Premium       | 17       | 60              | 163                 | Altai Materials     |
+| Kostanay Distribution Center | Cotton T-Shirt Premium    | 8        | 55              | 157                 | Baiterek Partners   |
+| Capital Warehouse Astana     | Cotton T-Shirt Premium    | 12       | 55              | 153                 | Baiterek Partners   |
+| Pavlodar Distribution Center | Cotton T-Shirt            | 12       | 55              | 153                 | Kazakh Goods Co     |
+| Atyrau Distribution Center   | Board Game Premium        | 28       | 60              | 152                 | Aktau Marine Supply |
+| Taraz Distribution Center    | Folder A4 Premium         | 19       | 57              | 152                 | Caspian Imports     |
+| Taraz Distribution Center    | Dumbbells 5kg Premium     | 15       | 55              | 150                 | Samruk Wholesale    |
+| Central Hub Karaganda        | Tape Measure Premium      | 8        | 52              | 148                 | Steppe Distribution |
+| Pavlodar Distribution Center | Board Game Premium        | 32       | 60              | 148                 | Aktau Marine Supply |
+| Kostanay Distribution Center | Energy Drink 0.5L Premium | 29       | 59              | 148                 | Mangystau Tools     |
++------------------------------+---------------------------+----------+-----------------+---------------------+---------------------+
+(15 жол)
+
+--- B6: Қоймалар арасындағы ең белсенді ауыстыру бағыттары (аяқталғандар)
+SELECT wf.warehouse_name AS from_warehouse, wt.warehouse_name AS to_warehouse,
+       COUNT(DISTINCT t.transfer_id) AS transfers, SUM(ti.quantity) AS moved_units
+FROM stock_transfers t
+INNER JOIN stock_transfer_items ti ON ti.transfer_id = t.transfer_id
+INNER JOIN warehouses wf ON wf.warehouse_id = t.from_warehouse_id
+INNER JOIN warehouses wt ON wt.warehouse_id = t.to_warehouse_id
+WHERE t.status = 'Completed'
+GROUP BY t.from_warehouse_id, t.to_warehouse_id, wf.warehouse_name, wt.warehouse_name
+ORDER BY moved_units DESC
+LIMIT 10;
+
++----------------------------+------------------------------+-----------+-------------+
+| from_warehouse             | to_warehouse                 | transfers | moved_units |
++----------------------------+------------------------------+-----------+-------------+
+| Central Warehouse Almaty   | Capital Warehouse Astana     | 11        | 1060        |
+| Capital Warehouse Astana   | South Hub Shymkent           | 6         | 773         |
+| Central Warehouse Almaty   | Atyrau Distribution Center   | 5         | 531         |
+| Capital Warehouse Astana   | Central Hub Karaganda        | 5         | 510         |
+| Central Warehouse Almaty   | West Hub Aktobe              | 5         | 493         |
+| Capital Warehouse Astana   | East Hub Oskemen             | 3         | 463         |
+| Capital Warehouse Astana   | Pavlodar Distribution Center | 4         | 359         |
+| Capital Warehouse Astana   | Atyrau Distribution Center   | 5         | 349         |
+| Atyrau Distribution Center | Central Hub Karaganda        | 2         | 345         |
+| Central Warehouse Almaty   | Kostanay Distribution Center | 4         | 334         |
++----------------------------+------------------------------+-----------+-------------+
+(10 жол)
+
+--- B7: Инвентаризация жоғалтуы – қойма бойынша жетіспеген және артық тауар құны
+SELECT w.warehouse_name,
+       SUM(CASE WHEN ici.difference < 0 THEN -ici.difference ELSE 0 END) AS shortage_units,
+       SUM(CASE WHEN ici.difference < 0 THEN -ici.difference * p.purchase_price ELSE 0 END) AS shortage_value,
+       SUM(CASE WHEN ici.difference > 0 THEN ici.difference ELSE 0 END) AS surplus_units
+FROM inventory_check_items ici
+INNER JOIN inventory_checks ic ON ic.check_id = ici.check_id
+INNER JOIN warehouses w ON w.warehouse_id = ic.warehouse_id
+INNER JOIN products p ON p.product_id = ici.product_id
+WHERE ic.status = 'Completed'
+GROUP BY w.warehouse_id, w.warehouse_name
+ORDER BY shortage_value DESC;
+
++------------------------------+----------------+----------------+---------------+
+| warehouse_name               | shortage_units | shortage_value | surplus_units |
++------------------------------+----------------+----------------+---------------+
+| Central Warehouse Almaty     | 60             | 1 469 100      | 28            |
+| East Hub Oskemen             | 5              | 844 500        | 0             |
+| Taraz Distribution Center    | 19             | 637 800        | 9             |
+| Capital Warehouse Astana     | 24             | 602 800        | 18            |
+| Central Hub Karaganda        | 9              | 370 900        | 18            |
+| Atyrau Distribution Center   | 9              | 175 200        | 6             |
+| South Hub Shymkent           | 11             | 124 500        | 7             |
+| Kostanay Distribution Center | 3              | 64300          | 3             |
+| Pavlodar Distribution Center | 11             | 51600          | 5             |
+| West Hub Aktobe              | 0              | 0              | 2             |
++------------------------------+----------------+----------------+---------------+
+(10 жол)
+
+--- B8: Айлық сатып алу (қабылдау) құнының динамикасы – 2026 жыл
+SELECT DATE_FORMAT(gr.receipt_date, '%Y-%m') AS month,
+       COUNT(DISTINCT gr.receipt_id) AS receipts,
+       SUM((gri.quantity_received - gri.quantity_rejected) * poi.unit_price) AS received_value
+FROM goods_receipts gr
+INNER JOIN goods_receipt_items gri ON gri.receipt_id = gr.receipt_id
+INNER JOIN purchase_order_items poi ON poi.po_id = gr.po_id AND poi.product_id = gri.product_id
+WHERE gr.receipt_date >= '2026-01-01'
+GROUP BY DATE_FORMAT(gr.receipt_date, '%Y-%m')
+ORDER BY month;
+
++---------+----------+----------------+
+| month   | receipts | received_value |
++---------+----------+----------------+
+| 2026-01 | 20       | 164 238 656.00 |
+| 2026-02 | 16       | 131 680 540.25 |
+| 2026-03 | 21       | 210 014 646.96 |
+| 2026-04 | 19       | 185 238 989.88 |
+| 2026-05 | 17       | 164 916 323.27 |
+| 2026-06 | 15       | 119 123 607.38 |
+| 2026-07 | 13       | 100 096 319.42 |
+| 2026-08 | 14       | 116 575 301.34 |
+| 2026-09 | 8        | 80 175 032.21  |
+| 2026-10 | 21       | 224 716 854.17 |
+| 2026-11 | 4        | 31 169 902.90  |
++---------+----------+----------------+
+(11 жол)
+
+--- B9: Ең жоғары айналымды Top 10 тауар (жөнелтілген көлемі бойынша)
+SELECT p.product_name, c.category_name, SUM(m.quantity) AS shipped_units,
+       SUM(m.quantity * p.sale_price) AS shipped_sales_value
+FROM stock_movements m
+INNER JOIN products p ON p.product_id = m.product_id
+INNER JOIN categories c ON c.category_id = p.category_id
+WHERE m.movement_type = 'OUT'
+GROUP BY p.product_id, p.product_name, c.category_name
+ORDER BY shipped_units DESC
+LIMIT 10;
+
++------------------------+---------------------+---------------+---------------------+
+| product_name           | category_name       | shipped_units | shipped_sales_value |
++------------------------+---------------------+---------------+---------------------+
+| Marker Set             | Stationery          | 399           | 438 900             |
+| Sneakers Premium       | Clothing            | 356           | 10 430 800          |
+| Doll House             | Toys                | 353           | 11 260 700          |
+| Vacuum Cleaner         | Home Appliances     | 350           | 22 190 000          |
+| Apple Juice 1L Premium | Beverages           | 348           | 9 326 400           |
+| Buckwheat              | Food                | 328           | 2 328 800           |
+| Glass Cleaner Premium  | Household Chemicals | 308           | 1 878 800           |
+| Adjustable Wrench      | Tools               | 288           | 10 224 000          |
+| Yoga Mat               | Sports              | 283           | 15 536 700          |
+| Puzzle 1000pcs         | Toys                | 282           | 7 614 000           |
++------------------------+---------------------+---------------+---------------------+
+(10 жол)
+
+--- B10: Сатып алу тапсырыстарының статус құрылымы және жалпы құны
+SELECT status, COUNT(*) AS orders, SUM(total_amount) AS amount,
+       ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM purchase_orders), 1) AS pct
+FROM purchase_orders
+GROUP BY status
+ORDER BY orders DESC;
+
++-----------+--------+------------------+------+
+| status    | orders | amount           | pct  |
++-----------+--------+------------------+------+
+| Received  | 312    | 3 025 513 519.01 | 78   |
+| Cancelled | 45     | 472 004 128.44   | 11.3 |
+| Partial   | 30     | 305 912 939.43   | 7.5  |
+| Approved  | 8      | 73 940 444.15    | 2    |
+| Pending   | 5      | 69 077 889.96    | 1.3  |
++-----------+--------+------------------+------+
+(5 жол)

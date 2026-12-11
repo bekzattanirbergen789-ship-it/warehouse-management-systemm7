@@ -1,0 +1,285 @@
+##### 02_filtering.sql #####
+
+--- F1 [DISTINCT]: Жеткізушілер орналасқан бірегей қалалар
+SELECT DISTINCT city FROM suppliers ORDER BY city;
+
++-----------+
+| city      |
++-----------+
+| Aktau     |
+| Aktobe    |
+| Almaty    |
+| Astana    |
+| Atyrau    |
+| Karaganda |
+| Kostanay  |
+| Kyzylorda |
+| Oskemen   |
+| Pavlodar  |
+| Shymkent  |
+| Taraz     |
++-----------+
+(12 жол)
+
+--- F2 [BETWEEN + ORDER BY + LIMIT]: Сату бағасы 10 000 – 30 000 KZT аралығындағы ең қымбат 15 тауар
+SELECT product_id, product_name, sale_price
+FROM products
+WHERE sale_price BETWEEN 10000 AND 30000
+ORDER BY sale_price DESC
+LIMIT 15;
+
++------------+------------------------+------------+
+| product_id | product_name           | sale_price |
++------------+------------------------+------------+
+| 183        | Dog Food 10kg          | 29500      |
+| 96         | Sneakers Premium       | 29300      |
+| 189        | Bird Seed              | 29300      |
+| 164        | Lipstick Premium       | 29200      |
+| 3          | Power Bank 20000mAh    | 28900      |
+| 198        | Wall Paint 10L         | 28900      |
+| 88         | Hoodie                 | 28300      |
+| 145        | Angle Grinder          | 28300      |
+| 100        | Remote Control Car     | 27800      |
+| 86         | Jeans                  | 27400      |
+| 85         | Cotton T-Shirt         | 27200      |
+| 102        | Puzzle 1000pcs         | 27000      |
+| 52         | Apple Juice 1L Premium | 26800      |
+| 157        | Lipstick               | 25500      |
+| 184        | Cat Food 2kg           | 25400      |
++------------+------------------------+------------+
+(15 жол)
+
+--- F3 [LIKE]: Атауында 'Premium' сөзі бар тауарлар
+SELECT product_id, sku, product_name, sale_price
+FROM products
+WHERE product_name LIKE '%Premium%'
+ORDER BY product_name
+LIMIT 20;
+
++------------+-------------+------------------------------+------------+
+| product_id | sku         | product_name                 | sale_price |
++------------+-------------+------------------------------+------------+
+| 78         | SKU-06-0078 | A4 Paper 500 sheets Premium  | 3000       |
+| 153        | SKU-11-0153 | Adjustable Wrench Premium    | 71000      |
+| 136        | SKU-10-0136 | Air Filter Premium           | 103 000    |
+| 25         | SKU-02-0025 | Air Fryer Premium            | 155 400    |
+| 152        | SKU-11-0152 | Angle Grinder Premium        | 91200      |
+| 52         | SKU-04-0052 | Apple Juice 1L Premium       | 26800      |
+| 195        | SKU-14-0195 | Aquarium Filter Premium      | 32700      |
+| 79         | SKU-06-0079 | Ballpoint Pens 50pcs Premium | 1200       |
+| 98         | SKU-07-0098 | Baseball Cap Premium         | 33200      |
+| 36         | SKU-03-0036 | Basmati Rice Premium         | 3500       |
+| 179        | SKU-13-0179 | Bedside Table Premium        | 266 000    |
+| 196        | SKU-14-0196 | Bird Seed Premium            | 36400      |
+| 40         | SKU-03-0040 | Black Tea Premium            | 3100       |
+| 68         | SKU-05-0068 | Bleach Premium               | 13100      |
+| 26         | SKU-02-0026 | Blender Premium              | 244 700    |
++------------+-------------+------------------------------+------------+
+... (барлығы 20 жол, алғашқы 15 көрсетілді)
+
+--- F4 [IN + AND, көп шартты]: Алматы, Астана, Шымкенттегі белсенді жеткізушілер, рейтингі 3.5-тен жоғары
+SELECT supplier_id, company_name, city, rating
+FROM suppliers
+WHERE city IN ('Almaty', 'Astana', 'Shymkent')
+  AND status = 'Active'
+  AND rating >= 3.5
+ORDER BY rating DESC;
+
++-------------+---------------------+----------+--------+
+| supplier_id | company_name        | city     | rating |
++-------------+---------------------+----------+--------+
+| 3           | Silk Road Logistics | Almaty   | 4.6    |
+| 2           | Steppe Distribution | Astana   | 4.3    |
+| 15          | Turan Electronics   | Almaty   | 4.1    |
+| 17          | Khan Tengri Import  | Almaty   | 4      |
+| 5           | Altyn Group         | Almaty   | 3.8    |
+| 21          | Shymkent Home Goods | Shymkent | 3.8    |
+| 9           | Baiterek Partners   | Astana   | 3.6    |
+| 16          | Samruk Wholesale    | Astana   | 3.5    |
++-------------+---------------------+----------+--------+
+(8 жол)
+
+--- F5 [AND / OR / NOT, көп шартты]: Белсенді, 'pcs' емес өлшем бірлігі бар және (қалдық деңгейі ≥ 50 НЕМЕСЕ салмағы > 10 кг) тауарлар
+SELECT product_id, product_name, unit_of_measure, min_stock_level, weight_kg
+FROM products
+WHERE is_active = 1
+  AND (min_stock_level >= 50 OR weight_kg > 10)
+  AND NOT unit_of_measure = 'pcs'
+ORDER BY weight_kg DESC
+LIMIT 20;
+
++------------+----------------------------+-----------------+-----------------+-----------+
+| product_id | product_name               | unit_of_measure | min_stock_level | weight_kg |
++------------+----------------------------+-----------------+-----------------+-----------+
+| 187        | Pet Bed                    | pack            | 19              | 14.92     |
+| 192        | Cat Litter 5L Premium      | pack            | 20              | 13.88     |
+| 49         | Kvass 2L                   | box             | 51              | 13.31     |
+| 48         | Iced Tea 1L                | box             | 48              | 12.93     |
+| 43         | Mineral Water 1.5L         | box             | 44              | 12.73     |
+| 56         | Kvass 2L Premium           | box             | 18              | 12.15     |
+| 52         | Apple Juice 1L Premium     | box             | 19              | 12.13     |
+| 47         | Energy Drink 0.5L          | box             | 22              | 11.59     |
+| 44         | Orange Juice 1L            | box             | 33              | 11.55     |
+| 50         | Mineral Water 1.5L Premium | box             | 15              | 11.44     |
+| 185        | Cat Litter 5L              | pack            | 42              | 11.36     |
+| 46         | Cola 0.5L                  | box             | 48              | 10.09     |
+| 194        | Pet Bed Premium            | pack            | 56              | 6.36      |
+| 55         | Iced Tea 1L Premium        | box             | 60              | 6.34      |
+| 54         | Energy Drink 0.5L Premium  | box             | 59              | 6.06      |
++------------+----------------------------+-----------------+-----------------+-----------+
+... (барлығы 20 жол, алғашқы 15 көрсетілді)
+
+--- F6 [BETWEEN (күн) + AND]: 2026 жылдың 1-тоқсанындағы қабылданған ең ірі сатып алу тапсырыстары
+SELECT po_id, supplier_id, warehouse_id, order_date, total_amount
+FROM purchase_orders
+WHERE order_date BETWEEN '2026-01-01' AND '2026-03-31'
+  AND status = 'Received'
+ORDER BY total_amount DESC
+LIMIT 10;
+
++-------+-------------+--------------+------------+---------------+
+| po_id | supplier_id | warehouse_id | order_date | total_amount  |
++-------+-------------+--------------+------------+---------------+
+| 245   | 23          | 1            | 2026-02-15 | 25 019 412.36 |
+| 260   | 19          | 10           | 2026-03-13 | 24 878 585.99 |
+| 271   | 9           | 9            | 2026-03-26 | 20 090 149.94 |
+| 249   | 9           | 10           | 2026-02-20 | 19 829 535.66 |
+| 268   | 15          | 2            | 2026-03-20 | 19 649 635.74 |
+| 264   | 16          | 10           | 2026-03-16 | 19 184 927.48 |
+| 274   | 10          | 2            | 2026-03-30 | 17 796 361.07 |
+| 225   | 22          | 1            | 2026-01-21 | 17 262 578.56 |
+| 213   | 15          | 10           | 2026-01-06 | 16 340 321.89 |
+| 256   | 6           | 8            | 2026-03-06 | 15 598 863.45 |
++-------+-------------+--------------+------------+---------------+
+(10 жол)
+
+--- F7 [IN + BETWEEN + AND, көп шартты]: 2022 жылдан кейін қабылданған, жалақысы 200 000 – 300 000 аралығындағы қоймашылар мен жүктеушілер
+SELECT employee_id, first_name, last_name, position, hire_date, salary
+FROM employees
+WHERE position IN ('Storekeeper', 'Loader')
+  AND hire_date >= '2022-01-01'
+  AND salary BETWEEN 200000 AND 300000
+ORDER BY salary DESC
+LIMIT 20;
+
++-------------+------------+--------------+-------------+------------+---------+
+| employee_id | first_name | last_name    | position    | hire_date  | salary  |
++-------------+------------+--------------+-------------+------------+---------+
+| 7           | Alikhan    | Bolatov      | Storekeeper | 2023-01-22 | 300 000 |
+| 92          | Zhandos    | Abenov       | Storekeeper | 2024-11-16 | 299 000 |
+| 43          | Timur      | Yessenov     | Storekeeper | 2023-06-21 | 293 000 |
+| 94          | Alikhan    | Mukanov      | Storekeeper | 2023-06-25 | 292 000 |
+| 9           | Assel      | Yessenova    | Storekeeper | 2023-04-12 | 287 000 |
+| 91          | Zarina     | Bekova       | Storekeeper | 2022-01-24 | 274 000 |
+| 10          | Nursultan  | Seitkaliev   | Storekeeper | 2022-04-06 | 262 000 |
+| 56          | Dana       | Baimukhanova | Storekeeper | 2022-06-16 | 259 000 |
+| 115         | Lyazzat    | Ismailova    | Storekeeper | 2022-01-07 | 255 000 |
+| 36          | Karlygash  | Bolatova     | Loader      | 2025-03-01 | 249 000 |
+| 48          | Symbat     | Omarova      | Loader      | 2024-03-11 | 243 000 |
+| 59          | Nazerke    | Amanova      | Loader      | 2024-11-26 | 237 000 |
+| 35          | Bauyrzhan  | Baimukhanov  | Loader      | 2023-06-12 | 236 000 |
+| 108         | Alikhan    | Tulegenov    | Loader      | 2022-01-18 | 232 000 |
+| 72          | Madina     | Akhmetova    | Loader      | 2022-10-21 | 228 000 |
++-------------+------------+--------------+-------------+------------+---------+
+... (барлығы 20 жол, алғашқы 15 көрсетілді)
+
+--- F8 [LIKE]: Тегі 'A' әрпінен басталатын қызметкерлер
+SELECT employee_id, first_name, last_name, position
+FROM employees
+WHERE last_name LIKE 'A%'
+ORDER BY last_name, first_name;
+
++-------------+------------+--------------+-----------------------+
+| employee_id | first_name | last_name    | position              |
++-------------+------------+--------------+-----------------------+
+| 32          | Olzhas     | Abdrakhmanov | Storekeeper           |
+| 44          | Nurlan     | Abenov       | Storekeeper           |
+| 92          | Zhandos    | Abenov       | Storekeeper           |
+| 120         | Ainur      | Abenova      | Loader                |
+| 26          | Karlygash  | Abenova      | Procurement Manager   |
+| 12          | Lyazzat    | Abenova      | Loader                |
+| 6           | Aibek      | Akhmetov     | Inventory Specialist  |
+| 20          | Azamat     | Akhmetov     | Storekeeper           |
+| 72          | Madina     | Akhmetova    | Loader                |
+| 52          | Aibek      | Amanov       | Logistics Coordinator |
+| 58          | Ruslan     | Amanov       | Storekeeper           |
+| 100         | Timur      | Amanov       | Logistics Coordinator |
+| 74          | Aizhan     | Amanova      | Procurement Manager   |
+| 33          | Assel      | Amanova      | Storekeeper           |
+| 59          | Nazerke    | Amanova      | Loader                |
++-------------+------------+--------------+-----------------------+
+... (барлығы 16 жол, алғашқы 15 көрсетілді)
+
+--- F9 [NOT IN + ORDER BY + LIMIT]: Аяқталмаған немесе тоқтатылған соңғы ауыстырулар
+SELECT transfer_id, from_warehouse_id, to_warehouse_id, transfer_date, status
+FROM stock_transfers
+WHERE status NOT IN ('Completed')
+ORDER BY transfer_date DESC
+LIMIT 10;
+
++-------------+-------------------+-----------------+---------------+------------+
+| transfer_id | from_warehouse_id | to_warehouse_id | transfer_date | status     |
++-------------+-------------------+-----------------+---------------+------------+
+| 150         | 1                 | 5               | 2026-11-24    | In Transit |
+| 149         | 3                 | 9               | 2026-11-19    | In Transit |
+| 123         | 5                 | 2               | 2026-07-25    | Cancelled  |
+| 110         | 8                 | 9               | 2026-06-12    | Cancelled  |
+| 107         | 1                 | 8               | 2026-05-30    | Cancelled  |
+| 76          | 7                 | 6               | 2026-01-18    | Cancelled  |
+| 74          | 1                 | 6               | 2026-01-14    | Cancelled  |
+| 62          | 7                 | 5               | 2025-12-14    | Cancelled  |
+| 59          | 3                 | 10              | 2025-11-30    | Cancelled  |
+| 55          | 1                 | 2               | 2025-11-13    | Cancelled  |
++-------------+-------------------+-----------------+---------------+------------+
+(10 жол)
+
+--- F10 [WHERE + ORDER BY]: Қалдығы 20 данадан аз жолдар (қойма, тауар)
+SELECT stock_id, warehouse_id, product_id, quantity
+FROM warehouse_stock
+WHERE quantity < 20
+ORDER BY quantity ASC, warehouse_id
+LIMIT 20;
+
++----------+--------------+------------+----------+
+| stock_id | warehouse_id | product_id | quantity |
++----------+--------------+------------+----------+
+| 1003     | 9            | 21         | 3        |
+| 1107     | 10           | 27         | 3        |
+| 376      | 3            | 12         | 4        |
+| 487      | 4            | 13         | 4        |
+| 595      | 5            | 2          | 4        |
+| 681      | 5            | 175        | 4        |
+| 2        | 1            | 2          | 5        |
+| 8        | 1            | 8          | 5        |
+| 299      | 2            | 123        | 5        |
+| 484      | 4            | 8          | 5        |
+| 570      | 4            | 156        | 5        |
+| 685      | 5            | 180        | 5        |
+| 707      | 6            | 24         | 5        |
+| 788      | 6            | 179        | 5        |
+| 811      | 7            | 31         | 5        |
++----------+--------------+------------+----------+
+... (барлығы 20 жол, алғашқы 15 көрсетілді)
+
+--- F11 [<> + ORDER BY ABS]: Инвентаризацияда айырмасы табылған ең үлкен 10 жол
+SELECT check_item_id, check_id, product_id, system_quantity, actual_quantity, difference
+FROM inventory_check_items
+WHERE difference <> 0
+ORDER BY ABS(difference) DESC
+LIMIT 10;
+
++---------------+----------+------------+-----------------+-----------------+------------+
+| check_item_id | check_id | product_id | system_quantity | actual_quantity | difference |
++---------------+----------+------------+-----------------+-----------------+------------+
+| 25            | 5        | 160        | 388             | 382             | -6         |
+| 54            | 10       | 164        | 227             | 221             | -6         |
+| 104           | 21       | 144        | 361             | 355             | -6         |
+| 207           | 40       | 189        | 239             | 233             | -6         |
+| 218           | 41       | 63         | 37              | 31              | -6         |
+| 36            | 7        | 124        | 261             | 256             | -5         |
+| 41            | 8        | 61         | 279             | 274             | -5         |
+| 91            | 18       | 168        | 280             | 275             | -5         |
+| 145           | 27       | 115        | 317             | 312             | -5         |
+| 155           | 30       | 86         | 51              | 46              | -5         |
++---------------+----------+------------+-----------------+-----------------+------------+
+(10 жол)

@@ -1,0 +1,285 @@
+##### 05_case_update_delete.sql #####
+
+--- C1 [Статус]: Әр қойма-тауар жолының қалдық статусы
+SELECT ws.warehouse_id, p.product_name, ws.quantity, p.min_stock_level,
+       CASE
+         WHEN ws.quantity = 0 THEN 'Out of stock'
+         WHEN ws.quantity < p.min_stock_level THEN 'Critical'
+         WHEN ws.quantity < p.min_stock_level * 2 THEN 'Low'
+         WHEN ws.quantity > p.min_stock_level * 10 THEN 'Overstock'
+         ELSE 'Normal'
+       END AS stock_status
+FROM warehouse_stock ws
+INNER JOIN products p ON p.product_id = ws.product_id
+ORDER BY ws.quantity ASC
+LIMIT 15;
+
++--------------+---------------------------+----------+-----------------+--------------+
+| warehouse_id | product_name              | quantity | min_stock_level | stock_status |
++--------------+---------------------------+----------+-----------------+--------------+
+| 9            | Hair Dryer                | 3        | 15              | Critical     |
+| 10           | Steam Iron Premium        | 3        | 15              | Critical     |
+| 3            | Bluetooth Speaker Premium | 4        | 10              | Critical     |
+| 4            | USB-C Cable Premium       | 4        | 9               | Critical     |
+| 5            | Wireless Headphones       | 4        | 9               | Critical     |
+| 5            | Dining Table              | 4        | 15              | Critical     |
+| 1            | Wireless Headphones       | 5        | 9               | Critical     |
+| 1            | Smartphone Premium        | 5        | 10              | Critical     |
+| 2            | Jump Rope Premium         | 5        | 44              | Critical     |
+| 4            | Smartphone Premium        | 5        | 10              | Critical     |
+| 4            | Shampoo                   | 5        | 57              | Critical     |
+| 5            | Sofa Bed Premium          | 5        | 15              | Critical     |
+| 6            | Vacuum Cleaner Premium    | 5        | 5               | Low          |
+| 6            | Bedside Table Premium     | 5        | 9               | Critical     |
+| 7            | Sunflower Oil             | 5        | 32              | Critical     |
++--------------+---------------------------+----------+-----------------+--------------+
+(15 жол)
+
+--- C2 [Сегменттеу]: Қалдық статусы бойынша жолдар саны
+SELECT stock_status, COUNT(*) AS positions
+FROM (
+  SELECT CASE
+           WHEN ws.quantity = 0 THEN 'Out of stock'
+           WHEN ws.quantity < p.min_stock_level THEN 'Critical'
+           WHEN ws.quantity < p.min_stock_level * 2 THEN 'Low'
+           WHEN ws.quantity > p.min_stock_level * 10 THEN 'Overstock'
+           ELSE 'Normal'
+         END AS stock_status
+  FROM warehouse_stock ws
+  INNER JOIN products p ON p.product_id = ws.product_id
+) t
+GROUP BY stock_status
+ORDER BY positions DESC;
+
++--------------+-----------+
+| stock_status | positions |
++--------------+-----------+
+| Normal       | 641       |
+| Overstock    | 262       |
+| Critical     | 147       |
+| Low          | 141       |
++--------------+-----------+
+(4 жол)
+
+--- C3 [Сегменттеу]: Жеткізушілер деңгейі рейтинг бойынша
+SELECT company_name, rating,
+       CASE
+         WHEN rating >= 4.5 THEN 'Platinum'
+         WHEN rating >= 4.0 THEN 'Gold'
+         WHEN rating >= 3.0 THEN 'Silver'
+         ELSE 'Risk'
+       END AS supplier_tier
+FROM suppliers
+ORDER BY rating DESC;
+
++---------------------+--------+---------------+
+| company_name        | rating | supplier_tier |
++---------------------+--------+---------------+
+| Silk Road Logistics | 4.6    | Platinum      |
+| Caspian Imports     | 4.6    | Platinum      |
+| Steppe Distribution | 4.3    | Gold          |
+| Ulytau Industrial   | 4.3    | Gold          |
+| Irtysh Commerce     | 4.3    | Gold          |
+| Aral Distribution   | 4.3    | Gold          |
+| Arman Retail Supply | 4.3    | Gold          |
+| Turan Electronics   | 4.1    | Gold          |
+| Mangystau Tools     | 4.1    | Gold          |
+| Khan Tengri Import  | 4      | Gold          |
+| Altai Materials     | 3.9    | Silver        |
+| Taraz Commerce      | 3.9    | Silver        |
+| Altyn Group         | 3.8    | Silver        |
+| Sary-Arka Trading   | 3.8    | Silver        |
+| Shymkent Home Goods | 3.8    | Silver        |
++---------------------+--------+---------------+
+... (барлығы 25 жол, алғашқы 15 көрсетілді)
+
+--- C4 [ABC-талдау]: Тауарлар қордағы құны бойынша (қалдық * сатып алу бағасы) A / B / C тобына бөлінеді
+SELECT p.product_name, SUM(ws.quantity * p.purchase_price) AS stock_value,
+       CASE
+         WHEN SUM(ws.quantity * p.purchase_price) >= 50000000 THEN 'A'
+         WHEN SUM(ws.quantity * p.purchase_price) >= 15000000 THEN 'B'
+         ELSE 'C'
+       END AS abc_class
+FROM warehouse_stock ws
+INNER JOIN products p ON p.product_id = ws.product_id
+GROUP BY p.product_id, p.product_name
+ORDER BY stock_value DESC
+LIMIT 15;
+
++-----------------------------+-------------+-----------+
+| product_name                | stock_value | abc_class |
++-----------------------------+-------------+-----------+
+| Car Battery 60Ah Premium    | 177 556 800 | A         |
+| Angle Grinder Premium       | 144 708 000 | A         |
+| Spark Plugs Set Premium     | 143 343 200 | A         |
+| Air Fryer                   | 138 593 600 | A         |
+| Wireless Headphones Premium | 105 982 800 | A         |
+| Engine Oil 5W-40 Premium    | 97 609 600  | A         |
+| Tennis Racket Premium       | 93 946 800  | A         |
+| Screwdriver Set Premium     | 93 775 500  | A         |
+| Screwdriver Set             | 87 854 000  | A         |
+| Dumbbells 5kg Premium       | 81 568 500  | A         |
+| Vacuum Cleaner              | 80 960 000  | A         |
+| Air Filter Premium          | 78 648 500  | A         |
+| Wiper Blades Premium        | 78 154 200  | A         |
+| Air Filter                  | 77 638 400  | A         |
+| Steam Iron                  | 75 445 300  | A         |
++-----------------------------+-------------+-----------+
+(15 жол)
+
+--- C5 [Бонус]: Қызметкерлерге еңбек өтілі бойынша бонус (жалақының %)
+SELECT employee_id, first_name, last_name, position, hire_date, salary,
+       CASE
+         WHEN hire_date < '2020-01-01' THEN 15
+         WHEN hire_date < '2023-01-01' THEN 10
+         ELSE 5
+       END AS bonus_percent,
+       ROUND(salary * CASE
+         WHEN hire_date < '2020-01-01' THEN 0.15
+         WHEN hire_date < '2023-01-01' THEN 0.10
+         ELSE 0.05
+       END, 0) AS bonus_amount
+FROM employees
+WHERE status = 'Active'
+ORDER BY bonus_amount DESC
+LIMIT 15;
+
++-------------+------------+-------------+-----------------------+------------+---------+---------------+--------------+
+| employee_id | first_name | last_name   | position              | hire_date  | salary  | bonus_percent | bonus_amount |
++-------------+------------+-------------+-----------------------+------------+---------+---------------+--------------+
+| 13          | Sanzhar    | Kaliev      | Warehouse Manager     | 2018-07-13 | 853 000 | 15            | 127 950.00   |
+| 61          | Aigerim    | Nurpeisova  | Warehouse Manager     | 2019-10-17 | 833 000 | 15            | 124 950.00   |
+| 1           | Berik      | Kaliev      | Warehouse Manager     | 2018-09-11 | 790 000 | 15            | 118 500.00   |
+| 49          | Dana       | Serikova    | Warehouse Manager     | 2019-06-19 | 732 000 | 15            | 109 800.00   |
+| 97          | Aibek      | Ospanov     | Warehouse Manager     | 2021-06-01 | 895 000 | 10            | 89 500.00    |
+| 38          | Aibek      | Kuanyshev   | Procurement Manager   | 2019-12-24 | 552 000 | 15            | 82 800.00    |
+| 26          | Karlygash  | Abenova     | Procurement Manager   | 2019-05-10 | 545 000 | 15            | 81 750.00    |
+| 2           | Yerlan     | Tulegenov   | Procurement Manager   | 2019-02-02 | 528 000 | 15            | 79 200.00    |
+| 25          | Zhanar     | Kassymova   | Warehouse Manager     | 2022-08-09 | 786 000 | 10            | 78 600.00    |
+| 73          | Symbat     | Tulegenova  | Warehouse Manager     | 2021-08-27 | 785 000 | 10            | 78 500.00    |
+| 74          | Aizhan     | Amanova     | Procurement Manager   | 2019-04-02 | 512 000 | 15            | 76 800.00    |
+| 14          | Alikhan    | Kenzhebayev | Procurement Manager   | 2019-03-24 | 500 000 | 15            | 75 000.00    |
+| 50          | Nazerke    | Sadykova    | Procurement Manager   | 2019-07-22 | 480 000 | 15            | 72 000.00    |
+| 16          | Aizhan     | Sadykova    | Logistics Coordinator | 2018-10-21 | 444 000 | 15            | 66 600.00    |
+| 40          | Arman      | Tulegenov   | Logistics Coordinator | 2019-09-28 | 426 000 | 15            | 63 900.00    |
++-------------+------------+-------------+-----------------------+------------+---------+---------------+--------------+
+(15 жол)
+
+--- C6 [Статус]: Жеткізудің уақытылығы (қабылдау күні vs жоспарланған күн)
+SELECT po.po_id, po.expected_delivery_date, gr.receipt_date,
+       CASE
+         WHEN gr.receipt_date <= po.expected_delivery_date THEN 'On time'
+         WHEN DATEDIFF(gr.receipt_date, po.expected_delivery_date) <= 3 THEN 'Slightly late'
+         ELSE 'Late'
+       END AS delivery_status
+FROM purchase_orders po
+INNER JOIN goods_receipts gr ON gr.po_id = po.po_id
+ORDER BY gr.receipt_date DESC
+LIMIT 15;
+
++-------+------------------------+--------------+-----------------+
+| po_id | expected_delivery_date | receipt_date | delivery_status |
++-------+------------------------+--------------+-----------------+
+| 379   | 2026-10-31             | 2026-11-06   | Late            |
+| 385   | 2026-10-29             | 2026-11-03   | Late            |
+| 383   | 2026-11-02             | 2026-11-01   | On time         |
+| 381   | 2026-10-30             | 2026-11-01   | Slightly late   |
+| 387   | 2026-10-24             | 2026-10-29   | Late            |
+| 380   | 2026-10-31             | 2026-10-28   | On time         |
+| 386   | 2026-10-26             | 2026-10-26   | On time         |
+| 364   | 2026-10-18             | 2026-10-22   | Late            |
+| 378   | 2026-10-18             | 2026-10-21   | Slightly late   |
+| 370   | 2026-10-19             | 2026-10-20   | Slightly late   |
+| 368   | 2026-10-18             | 2026-10-18   | On time         |
+| 375   | 2026-10-17             | 2026-10-17   | On time         |
+| 377   | 2026-10-19             | 2026-10-17   | On time         |
+| 382   | 2026-10-19             | 2026-10-16   | On time         |
+| 373   | 2026-10-11             | 2026-10-14   | Slightly late   |
++-------+------------------------+--------------+-----------------+
+(15 жол)
+
+--- U1: Алдымен нәтижені алдын ала қарау (қанша жол өзгереді)
+SELECT COUNT(*) AS rows_to_update FROM purchase_orders WHERE status = 'Pending' AND order_date < '2026-06-01';
+
++----------------+
+| rows_to_update |
++----------------+
+| 12             |
++----------------+
+(1 жол)
+
+--- U1: 2026-06-01-ге дейін ашылған, бірақ әлі 'Pending' тапсырыстарды жабу
+UPDATE purchase_orders
+SET status = 'Cancelled', notes = 'Auto-cancelled: no supplier confirmation'
+WHERE status = 'Pending' AND order_date < '2026-06-01';
+
+Орындалды. Әсер еткен жол саны: 12
+
+--- U2: Электроника тауарларының сату бағасын 5%-ға көтеру
+UPDATE products
+SET sale_price = ROUND(sale_price * 1.05, 2)
+WHERE category_id = (SELECT category_id FROM categories WHERE category_name = 'Electronics');
+
+Орындалды. Әсер еткен жол саны: 14
+
+--- U3: Қоймашылардың жалақысын 10%-ға көтеру
+UPDATE employees
+SET salary = ROUND(salary * 1.10, 2)
+WHERE position = 'Storekeeper' AND status = 'Active';
+
+Орындалды. Әсер еткен жол саны: 40
+
+--- D1: 2025-06-30-ға дейінгі бас тартылған ауыстыруларды жою (құрамы ON DELETE CASCADE арқылы бірге жойылады)
+SELECT COUNT(*) AS rows_to_delete FROM stock_transfers WHERE status = 'Cancelled' AND transfer_date < '2025-06-30';
+
++----------------+
+| rows_to_delete |
++----------------+
+| 7              |
++----------------+
+(1 жол)
+
+--- Команда
+DELETE FROM stock_transfers
+WHERE status = 'Cancelled' AND transfer_date < '2025-06-30';
+
+Орындалды. Әсер еткен жол саны: 7
+
+--- A1: Тауарға штрих-код бағанын қосу
+ALTER TABLE products ADD COLUMN barcode VARCHAR(30) NULL;
+
+Орындалды. Әсер еткен жол саны: — (DDL)
+
+--- A2: Қызметкерге ауысым түрін қосу
+ALTER TABLE employees ADD COLUMN shift_type VARCHAR(20) NOT NULL DEFAULT 'Day';
+
+Орындалды. Әсер еткен жол саны: — (DDL)
+
+--- Команда
+UPDATE employees SET shift_type = 'Night' WHERE position = 'Loader' AND warehouse_id IN (1, 2);
+
+Орындалды. Әсер еткен жол саны: 4
+
+--- DR1: Уақытша есеп кестесін құру және жою
+CREATE TABLE tmp_low_stock_report AS
+SELECT ws.warehouse_id, ws.product_id, ws.quantity, p.min_stock_level
+FROM warehouse_stock ws
+INNER JOIN products p ON p.product_id = ws.product_id
+WHERE ws.quantity < p.min_stock_level;
+
+Орындалды. Әсер еткен жол саны: — (DDL)
+
+--- Команда
+SELECT COUNT(*) AS rows_in_tmp_report FROM tmp_low_stock_report;
+
++--------------------+
+| rows_in_tmp_report |
++--------------------+
+| 147                |
++--------------------+
+(1 жол)
+
+--- Команда
+DROP TABLE tmp_low_stock_report;
+
+Орындалды. Әсер еткен жол саны: — (DDL)

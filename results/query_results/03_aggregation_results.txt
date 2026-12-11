@@ -1,0 +1,365 @@
+##### 03_aggregation.sql #####
+
+--- A1 [COUNT]: Белсенді тауарлар саны
+SELECT COUNT(*) AS active_products FROM products WHERE is_active = 1;
+
++-----------------+
+| active_products |
++-----------------+
+| 200             |
++-----------------+
+(1 жол)
+
+--- A2 [SUM]: Барлық қоймалардағы жалпы қалдық және резервтегі көлем
+SELECT SUM(quantity) AS total_units, SUM(reserved_quantity) AS reserved_units FROM warehouse_stock;
+
++-------------+----------------+
+| total_units | reserved_units |
++-------------+----------------+
+| 235 117     | 11711          |
++-------------+----------------+
+(1 жол)
+
+--- A3 [AVG]: Тауардың орташа сатып алу және сату бағасы
+SELECT ROUND(AVG(purchase_price), 2) AS avg_purchase_price, ROUND(AVG(sale_price), 2) AS avg_sale_price FROM products;
+
++--------------------+----------------+
+| avg_purchase_price | avg_sale_price |
++--------------------+----------------+
+| 47 435.00          | 62 246.00      |
++--------------------+----------------+
+(1 жол)
+
+--- A4 [MIN, MAX]: Ең арзан және ең қымбат тауар бағасы
+SELECT MIN(sale_price) AS min_sale_price, MAX(sale_price) AS max_sale_price FROM products;
+
++----------------+----------------+
+| min_sale_price | max_sale_price |
++----------------+----------------+
+| 600            | 427 100        |
++----------------+----------------+
+(1 жол)
+
+--- A5 [SUM + COUNT]: Қабылданған сатып алу тапсырыстарының жалпы сомасы және орташа тапсырыс құны
+SELECT COUNT(*) AS received_orders, SUM(total_amount) AS total_spend, ROUND(AVG(total_amount), 2) AS avg_order_value
+FROM purchase_orders
+WHERE status = 'Received';
+
++-----------------+------------------+-----------------+
+| received_orders | total_spend      | avg_order_value |
++-----------------+------------------+-----------------+
+| 312             | 3 025 513 519.01 | 9 697 158.71    |
++-----------------+------------------+-----------------+
+(1 жол)
+
+--- G1: Категория бойынша тауар саны және орташа сату бағасы
+SELECT c.category_name, COUNT(p.product_id) AS product_count, ROUND(AVG(p.sale_price), 2) AS avg_sale_price
+FROM categories c
+INNER JOIN products p ON p.category_id = c.category_id
+GROUP BY c.category_id, c.category_name
+ORDER BY product_count DESC, c.category_name;
+
++---------------------+---------------+----------------+
+| category_name       | product_count | avg_sale_price |
++---------------------+---------------+----------------+
+| Auto Parts          | 14            | 53 557.14      |
+| Beverages           | 14            | 13 135.71      |
+| Clothing            | 14            | 25 157.14      |
+| Cosmetics           | 14            | 19 107.14      |
+| Electronics         | 14            | 148 128.57     |
+| Food                | 14            | 4 607.14       |
+| Furniture           | 14            | 263 292.86     |
+| Home Appliances     | 14            | 179 007.14     |
+| Household Chemicals | 14            | 5 957.14       |
+| Pet Supplies        | 14            | 29 650.00      |
+| Sports              | 14            | 52 892.86      |
+| Stationery          | 14            | 3 121.43       |
+| Tools               | 14            | 58 335.71      |
+| Toys                | 14            | 22 107.14      |
+| Building Materials  | 4             | 39 100.00      |
++---------------------+---------------+----------------+
+(15 жол)
+
+--- G2: Қойма бойынша жалпы қалдық (дана) және тауар позициялары
+SELECT warehouse_id, COUNT(*) AS sku_positions, SUM(quantity) AS total_units
+FROM warehouse_stock
+GROUP BY warehouse_id
+ORDER BY total_units DESC;
+
++--------------+---------------+-------------+
+| warehouse_id | sku_positions | total_units |
++--------------+---------------+-------------+
+| 1            | 192           | 50875       |
+| 2            | 177           | 45470       |
+| 3            | 111           | 20418       |
+| 4            | 114           | 19773       |
+| 5            | 101           | 19546       |
+| 9            | 102           | 17848       |
+| 10           | 97            | 16034       |
+| 8            | 102           | 15866       |
+| 6            | 104           | 14681       |
+| 7            | 91            | 14606       |
++--------------+---------------+-------------+
+(10 жол)
+
+--- G3: Жеткізуші бойынша сатып алу сомасы (бас тартылғандардан басқа)
+SELECT supplier_id, COUNT(*) AS orders_count, SUM(total_amount) AS total_amount
+FROM purchase_orders
+WHERE status <> 'Cancelled'
+GROUP BY supplier_id
+ORDER BY total_amount DESC
+LIMIT 10;
+
++-------------+--------------+----------------+
+| supplier_id | orders_count | total_amount   |
++-------------+--------------+----------------+
+| 3           | 22           | 288 500 434.12 |
+| 23          | 14           | 253 265 574.62 |
+| 22          | 18           | 217 921 341.03 |
+| 19          | 15           | 213 113 227.07 |
+| 15          | 20           | 209 897 986.55 |
+| 24          | 13           | 206 191 302.86 |
+| 8           | 17           | 200 833 651.76 |
+| 18          | 15           | 174 700 863.16 |
+| 10          | 16           | 151 035 698.34 |
+| 2           | 16           | 142 745 721.71 |
++-------------+--------------+----------------+
+(10 жол)
+
+--- G4: Айлар бойынша қабылдау актілерінің саны
+SELECT DATE_FORMAT(receipt_date, '%Y-%m') AS month, COUNT(*) AS receipts_count
+FROM goods_receipts
+GROUP BY DATE_FORMAT(receipt_date, '%Y-%m')
+ORDER BY month;
+
++---------+----------------+
+| month   | receipts_count |
++---------+----------------+
+| 2025-02 | 11             |
+| 2025-03 | 19             |
+| 2025-04 | 12             |
+| 2025-05 | 17             |
+| 2025-06 | 12             |
+| 2025-07 | 15             |
+| 2025-08 | 15             |
+| 2025-09 | 22             |
+| 2025-10 | 21             |
+| 2025-11 | 14             |
+| 2025-12 | 16             |
+| 2026-01 | 20             |
+| 2026-02 | 16             |
+| 2026-03 | 21             |
+| 2026-04 | 19             |
++---------+----------------+
+... (барлығы 22 жол, алғашқы 15 көрсетілді)
+
+--- G5: Қозғалыс түрі бойынша операция саны және жалпы көлем
+SELECT movement_type, COUNT(*) AS operations, SUM(quantity) AS total_quantity
+FROM stock_movements
+GROUP BY movement_type
+ORDER BY total_quantity DESC;
+
++------------------+------------+----------------+
+| movement_type    | operations | total_quantity |
++------------------+------------+----------------+
+| IN               | 1634       | 259 553        |
+| OUT              | 1000       | 24240          |
+| TRANSFER_OUT     | 313        | 11131          |
+| TRANSFER_IN      | 309        | 10990          |
+| ADJUSTMENT_MINUS | 45         | 151            |
+| ADJUSTMENT_PLUS  | 38         | 96             |
++------------------+------------+----------------+
+(6 жол)
+
+--- G6: Қойма мен лауазым бойынша қызметкер саны және орташа жалақы
+SELECT warehouse_id, position, COUNT(*) AS employees_count, ROUND(AVG(salary), 0) AS avg_salary
+FROM employees
+GROUP BY warehouse_id, position
+ORDER BY warehouse_id, avg_salary DESC
+LIMIT 20;
+
++--------------+-----------------------+-----------------+------------+
+| warehouse_id | position              | employees_count | avg_salary |
++--------------+-----------------------+-----------------+------------+
+| 1            | Warehouse Manager     | 1               | 790 000.00 |
+| 1            | Procurement Manager   | 1               | 528 000.00 |
+| 1            | Logistics Coordinator | 2               | 404 000.00 |
+| 1            | Inventory Specialist  | 2               | 368 500.00 |
+| 1            | Storekeeper           | 4               | 289 000.00 |
+| 1            | Loader                | 2               | 228 000.00 |
+| 2            | Warehouse Manager     | 1               | 853 000.00 |
+| 2            | Procurement Manager   | 1               | 500 000.00 |
+| 2            | Logistics Coordinator | 2               | 424 000.00 |
+| 2            | Inventory Specialist  | 2               | 351 000.00 |
+| 2            | Storekeeper           | 4               | 297 500.00 |
+| 2            | Loader                | 2               | 236 000.00 |
+| 3            | Warehouse Manager     | 1               | 786 000.00 |
+| 3            | Procurement Manager   | 1               | 545 000.00 |
+| 3            | Logistics Coordinator | 2               | 358 000.00 |
++--------------+-----------------------+-----------------+------------+
+... (барлығы 20 жол, алғашқы 15 көрсетілді)
+
+--- H1: Кемінде 15 тапсырысы қабылданған жеткізушілер
+SELECT supplier_id, COUNT(*) AS received_orders, SUM(total_amount) AS total_amount
+FROM purchase_orders
+WHERE status = 'Received'
+GROUP BY supplier_id
+HAVING COUNT(*) >= 15
+ORDER BY received_orders DESC;
+
++-------------+-----------------+----------------+
+| supplier_id | received_orders | total_amount   |
++-------------+-----------------+----------------+
+| 13          | 20              | 106 907 366.18 |
+| 3           | 19              | 248 716 218.42 |
+| 12          | 18              | 122 186 068.59 |
+| 15          | 18              | 194 777 022.27 |
+| 4           | 15              | 97 708 591.88  |
+| 10          | 15              | 136 563 721.72 |
+| 14          | 15              | 108 058 036.22 |
+| 22          | 15              | 192 150 567.46 |
++-------------+-----------------+----------------+
+(8 жол)
+
+--- H2: Белсенді тауарлардың орташа сату бағасы 20 000 KZT-ден жоғары категориялар
+SELECT category_id, COUNT(*) AS products, ROUND(AVG(sale_price), 2) AS avg_sale_price
+FROM products
+WHERE is_active = 1
+GROUP BY category_id
+HAVING AVG(sale_price) > 20000
+ORDER BY avg_sale_price DESC;
+
++-------------+----------+----------------+
+| category_id | products | avg_sale_price |
++-------------+----------+----------------+
+| 13          | 14       | 263 292.86     |
+| 2           | 14       | 179 007.14     |
+| 1           | 14       | 148 128.57     |
+| 11          | 14       | 58 335.71      |
+| 10          | 14       | 53 557.14      |
+| 9           | 14       | 52 892.86      |
+| 15          | 4        | 39 100.00      |
+| 14          | 14       | 29 650.00      |
+| 7           | 14       | 25 157.14      |
+| 8           | 14       | 22 107.14      |
++-------------+----------+----------------+
+(10 жол)
+
+--- H3: Жалпы қалдығы 20 000 данадан асатын қоймалар
+SELECT warehouse_id, SUM(quantity) AS total_units
+FROM warehouse_stock
+WHERE quantity > 0
+GROUP BY warehouse_id
+HAVING SUM(quantity) > 20000
+ORDER BY total_units DESC;
+
++--------------+-------------+
+| warehouse_id | total_units |
++--------------+-------------+
+| 1            | 50875       |
+| 2            | 45470       |
+| 3            | 20418       |
++--------------+-------------+
+(3 жол)
+
+--- H4: Жөнелтілген (OUT) жалпы көлемі 250 данадан асатын тауарлар
+SELECT product_id, COUNT(*) AS shipments, SUM(quantity) AS shipped_units
+FROM stock_movements
+WHERE movement_type = 'OUT'
+GROUP BY product_id
+HAVING SUM(quantity) > 250
+ORDER BY shipped_units DESC
+LIMIT 15;
+
++------------+-----------+---------------+
+| product_id | shipments | shipped_units |
++------------+-----------+---------------+
+| 74         | 11        | 399           |
+| 96         | 11        | 356           |
+| 104        | 11        | 353           |
+| 17         | 13        | 350           |
+| 52         | 10        | 348           |
+| 30         | 10        | 328           |
+| 67         | 8         | 308           |
+| 146        | 9         | 288           |
+| 114        | 10        | 283           |
+| 102        | 9         | 282           |
+| 120        | 9         | 278           |
+| 78         | 10        | 276           |
+| 185        | 9         | 275           |
+| 154        | 8         | 275           |
+| 6          | 6         | 269           |
++------------+-----------+---------------+
+(15 жол)
+
+--- H5: Аяқталған ауыстырулар бойынша 6 реттен жиі қайталанатын қоймалар жұбы (бағыт)
+SELECT from_warehouse_id, to_warehouse_id, COUNT(*) AS transfers_count
+FROM stock_transfers
+WHERE status = 'Completed'
+GROUP BY from_warehouse_id, to_warehouse_id
+HAVING COUNT(*) >= 6
+ORDER BY transfers_count DESC;
+
++-------------------+-----------------+-----------------+
+| from_warehouse_id | to_warehouse_id | transfers_count |
++-------------------+-----------------+-----------------+
+| 1                 | 2               | 11              |
+| 2                 | 3               | 6               |
++-------------------+-----------------+-----------------+
+(2 жол)
+
+--- H6: Орташа жалақысы 400 000 KZT-ден жоғары лауазымдар (белсенді қызметкерлер бойынша)
+SELECT position, COUNT(*) AS employees_count, ROUND(AVG(salary), 0) AS avg_salary
+FROM employees
+WHERE status = 'Active'
+GROUP BY position
+HAVING AVG(salary) > 400000
+ORDER BY avg_salary DESC;
+
++-----------------------+-----------------+------------+
+| position              | employees_count | avg_salary |
++-----------------------+-----------------+------------+
+| Warehouse Manager     | 10              | 798 800.00 |
+| Procurement Manager   | 10              | 525 700.00 |
+| Logistics Coordinator | 20              | 402 000.00 |
++-----------------------+-----------------+------------+
+(3 жол)
+
+--- D1: Тек WHERE – 'OUT' жолдары ғана санауға түседі
+SELECT warehouse_id, COUNT(*) AS out_operations
+FROM stock_movements
+WHERE movement_type = 'OUT'
+GROUP BY warehouse_id
+ORDER BY warehouse_id;
+
++--------------+----------------+
+| warehouse_id | out_operations |
++--------------+----------------+
+| 1            | 202            |
+| 2            | 181            |
+| 3            | 73             |
+| 4            | 97             |
+| 5            | 59             |
+| 6            | 83             |
+| 7            | 71             |
+| 8            | 73             |
+| 9            | 93             |
+| 10           | 68             |
++--------------+----------------+
+(10 жол)
+
+--- D2: WHERE + HAVING – 'OUT' жолдарынан кейін, операция саны 100-ден асатын қоймалар ғана қалады
+SELECT warehouse_id, COUNT(*) AS out_operations
+FROM stock_movements
+WHERE movement_type = 'OUT'
+GROUP BY warehouse_id
+HAVING COUNT(*) > 100
+ORDER BY out_operations DESC;
+
++--------------+----------------+
+| warehouse_id | out_operations |
++--------------+----------------+
+| 1            | 202            |
+| 2            | 181            |
++--------------+----------------+
+(2 жол)

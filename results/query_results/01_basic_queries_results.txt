@@ -1,0 +1,178 @@
+##### 01_basic_queries.sql #####
+
+--- Q1: Барлық қоймалар тізімі
+SELECT * FROM warehouses;
+
++--------------+------------------------------+-----------+-----------------------+----------------+-------------+--------------+-----------+-------------+---------------------+
+| warehouse_id | warehouse_name               | city      | address               | warehouse_type | capacity_m3 | phone        | is_active | opened_date | created_at          |
++--------------+------------------------------+-----------+-----------------------+----------------+-------------+--------------+-----------+-------------+---------------------+
+| 1            | Central Warehouse Almaty     | Almaty    | Raiymbek Ave 212      | Central        | 52000       | +77271820199 | 1         | 2015-12-17  | 2024-12-01 09:00:00 |
+| 2            | Capital Warehouse Astana     | Astana    | Kabanbay Batyr Ave 45 | Regional       | 38000       | +77272720946 | 1         | 2015-12-20  | 2024-12-01 09:00:00 |
+| 3            | South Hub Shymkent           | Shymkent  | Kazybek Bi St 18      | Regional       | 26000       | +77278204296 | 1         | 2016-08-05  | 2024-12-01 09:00:00 |
+| 4            | Central Hub Karaganda        | Karaganda | Gogol St 77           | Regional       | 24000       | +77279088515 | 1         | 2016-04-28  | 2024-12-01 09:00:00 |
+| 5            | West Hub Aktobe              | Aktobe    | Sankibay Batyr Ave 9  | Regional       | 21000       | +77273047042 | 1         | 2017-11-23  | 2024-12-01 09:00:00 |
+| 6            | Atyrau Distribution Center   | Atyrau    | Satpayev St 31        | Distribution   | 18000       | +77278663770 | 1         | 2017-11-16  | 2024-12-01 09:00:00 |
+| 7            | Pavlodar Distribution Center | Pavlodar  | Lomov St 64           | Distribution   | 17000       | +77275211189 | 1         | 2018-09-13  | 2024-12-01 09:00:00 |
+| 8            | East Hub Oskemen             | Oskemen   | Ushanov St 120        | Distribution   | 16000       | +77276161129 | 1         | 2018-09-26  | 2024-12-01 09:00:00 |
+| 9            | Kostanay Distribution Center | Kostanay  | Baitursynov St 52     | Distribution   | 15000       | +77279420478 | 1         | 2019-12-16  | 2024-12-01 09:00:00 |
+| 10           | Taraz Distribution Center    | Taraz     | Tole Bi St 25         | Distribution   | 14000       | +77277743569 | 1         | 2019-07-07  | 2024-12-01 09:00:00 |
++--------------+------------------------------+-----------+-----------------------+----------------+-------------+--------------+-----------+-------------+---------------------+
+(10 жол)
+
+--- Q2: Тауар категориялары
+SELECT category_id, category_name, description FROM categories ORDER BY category_name;
+
++-------------+---------------------+------------------------------------+
+| category_id | category_name       | description                        |
++-------------+---------------------+------------------------------------+
+| 10          | Auto Parts          | Автокөлік қосалқы бөлшектері       |
+| 4           | Beverages           | Сусындар (қорап бойынша)           |
+| 15          | Building Materials  | Құрылыс материалдары               |
+| 7           | Clothing            | Киім және аксессуарлар             |
+| 12          | Cosmetics           | Косметика және күтім заттары       |
+| 1           | Electronics         | Смартфондар, аксессуарлар, гаджетт |
+| 3           | Food                | Азық-түлік тауарлары               |
+| 13          | Furniture           | Жиһаз                              |
+| 2           | Home Appliances     | Тұрмыстық техника                  |
+| 5           | Household Chemicals | Тұрмыстық химия                    |
+| 14          | Pet Supplies        | Жануарларға арналған тауарлар      |
+| 9           | Sports              | Спорт тауарлары                    |
+| 6           | Stationery          | Кеңсе тауарлары                    |
+| 11          | Tools               | Құрал-саймандар                    |
+| 8           | Toys                | Ойыншықтар                         |
++-------------+---------------------+------------------------------------+
+(15 жол)
+
+--- Q3: Алғашқы 10 жеткізуші
+SELECT supplier_id, company_name, city, rating, status FROM suppliers LIMIT 10;
+
++-------------+---------------------+-----------+--------+--------+
+| supplier_id | company_name        | city      | rating | status |
++-------------+---------------------+-----------+--------+--------+
+| 1           | Alatau Trade LLP    | Almaty    | 2.4    | Active |
+| 2           | Steppe Distribution | Astana    | 4.3    | Active |
+| 3           | Silk Road Logistics | Almaty    | 4.6    | Active |
+| 4           | Caspian Imports     | Atyrau    | 4.6    | Active |
+| 5           | Altyn Group         | Almaty    | 3.8    | Active |
+| 6           | Kazakh Goods Co     | Astana    | 2.1    | Active |
+| 7           | Tengri Supply       | Shymkent  | 3.3    | Active |
+| 8           | Nomad Wholesale     | Karaganda | 2.1    | Active |
+| 9           | Baiterek Partners   | Astana    | 3.6    | Active |
+| 10          | Zhetysu Foods       | Almaty    | 3.3    | Active |
++-------------+---------------------+-----------+--------+--------+
+(10 жол)
+
+--- Q4: Алғашқы 10 тауар
+SELECT product_id, sku, product_name, purchase_price, sale_price FROM products LIMIT 10;
+
++------------+-------------+-----------------------------+----------------+------------+
+| product_id | sku         | product_name                | purchase_price | sale_price |
++------------+-------------+-----------------------------+----------------+------------+
+| 1          | SKU-01-0001 | Smartphone                  | 174 100        | 221 800    |
+| 2          | SKU-01-0002 | Wireless Headphones         | 117 400        | 162 600    |
+| 3          | SKU-01-0003 | Power Bank 20000mAh         | 24300          | 28900      |
+| 4          | SKU-01-0004 | Smart Watch                 | 135 300        | 176 900    |
+| 5          | SKU-01-0005 | Bluetooth Speaker           | 35400          | 49200      |
+| 6          | SKU-01-0006 | USB-C Cable                 | 25700          | 33200      |
+| 7          | SKU-01-0007 | Laptop Charger              | 174 400        | 245 400    |
+| 8          | SKU-01-0008 | Smartphone Premium          | 150 200        | 182 600    |
+| 9          | SKU-01-0009 | Wireless Headphones Premium | 77700          | 108 600    |
+| 10         | SKU-01-0010 | Power Bank 20000mAh Premium | 108 600        | 150 400    |
++------------+-------------+-----------------------------+----------------+------------+
+(10 жол)
+
+--- Q5: Алғашқы 10 қызметкер
+SELECT employee_id, first_name, last_name, position, salary FROM employees LIMIT 10;
+
++-------------+------------+--------------+-----------------------+---------+
+| employee_id | first_name | last_name    | position              | salary  |
++-------------+------------+--------------+-----------------------+---------+
+| 1           | Berik      | Kaliev       | Warehouse Manager     | 790 000 |
+| 2           | Yerlan     | Tulegenov    | Procurement Manager   | 528 000 |
+| 3           | Sanzhar    | Nurlanov     | Logistics Coordinator | 392 000 |
+| 4           | Moldir     | Zhaksylykova | Logistics Coordinator | 416 000 |
+| 5           | Rustem     | Ismailov     | Inventory Specialist  | 331 000 |
+| 6           | Aibek      | Akhmetov     | Inventory Specialist  | 406 000 |
+| 7           | Alikhan    | Bolatov      | Storekeeper           | 300 000 |
+| 8           | Aigerim    | Bekova       | Storekeeper           | 307 000 |
+| 9           | Assel      | Yessenova    | Storekeeper           | 287 000 |
+| 10          | Nursultan  | Seitkaliev   | Storekeeper           | 262 000 |
++-------------+------------+--------------+-----------------------+---------+
+(10 жол)
+
+--- Q6: Қоймалардағы қалдықтың алғашқы 10 жолы
+SELECT * FROM warehouse_stock LIMIT 10;
+
++----------+--------------+------------+-------------+----------+-------------------+---------------------+
+| stock_id | warehouse_id | product_id | location_id | quantity | reserved_quantity | last_updated        |
++----------+--------------+------------+-------------+----------+-------------------+---------------------+
+| 1        | 1            | 1          | 6           | 50       | 5                 | 2026-06-19 17:23:45 |
+| 2        | 1            | 2          | 20          | 5        | 0                 | 2026-05-25 12:55:47 |
+| 3        | 1            | 3          | 16          | 250      | 16                | 2026-08-26 10:14:05 |
+| 4        | 1            | 4          | 5           | 28       | 0                 | 2026-08-18 11:47:01 |
+| 5        | 1            | 5          | 2           | 305      | 6                 | 2025-01-02 09:52:18 |
+| 6        | 1            | 6          | 16          | 533      | 51                | 2026-04-14 13:47:54 |
+| 7        | 1            | 7          | 6           | 63       | 6                 | 2026-08-30 12:28:40 |
+| 8        | 1            | 8          | 15          | 5        | 0                 | 2026-07-14 19:30:56 |
+| 9        | 1            | 9          | 6           | 183      | 17                | 2026-03-05 11:02:21 |
+| 10       | 1            | 10         | 8           | 10       | 1                 | 2026-08-26 10:14:05 |
++----------+--------------+------------+-------------+----------+-------------------+---------------------+
+(10 жол)
+
+--- Q7: Соңғы 10 тауар қозғалысы
+SELECT * FROM stock_movements ORDER BY movement_date DESC LIMIT 10;
+
++-------------+------------+--------------+---------------+----------+---------------------+----------------+--------------+--------------+-------+
+| movement_id | product_id | warehouse_id | movement_type | quantity | movement_date       | reference_type | reference_id | performed_by | notes |
++-------------+------------+--------------+---------------+----------+---------------------+----------------+--------------+--------------+-------+
+| 3339        | 135        | 3            | OUT           | 37       | 2026-11-30 16:37:27 | SHIPMENT       | 53176        | 31           | NULL  |
+| 3338        | 195        | 7            | OUT           | 60       | 2026-11-28 18:28:58 | SHIPMENT       | 52575        | 80           | NULL  |
+| 3337        | 23         | 1            | OUT           | 9        | 2026-11-28 15:53:21 | SHIPMENT       | 54823        | 10           | NULL  |
+| 3336        | 121        | 8            | OUT           | 32       | 2026-11-28 09:54:31 | SHIPMENT       | 53817        | 91           | NULL  |
+| 3335        | 181        | 2            | OUT           | 8        | 2026-11-27 18:59:36 | SHIPMENT       | 59889        | 21           | NULL  |
+| 3334        | 56         | 1            | OUT           | 43       | 2026-11-27 17:34:07 | SHIPMENT       | 51676        | 8            | NULL  |
+| 3333        | 12         | 3            | OUT           | 4        | 2026-11-26 14:58:44 | SHIPMENT       | 53583        | 31           | NULL  |
+| 3332        | 83         | 1            | OUT           | 55       | 2026-11-26 11:16:17 | SHIPMENT       | 55927        | 10           | NULL  |
+| 3331        | 123        | 8            | OUT           | 6        | 2026-11-25 16:29:30 | SHIPMENT       | 56926        | 92           | NULL  |
+| 3328        | 150        | 1            | TRANSFER_OUT  | 68       | 2026-11-24 12:18:30 | TRANSFER       | 150          | 8            | NULL  |
++-------------+------------+--------------+---------------+----------+---------------------+----------------+--------------+--------------+-------+
+(10 жол)
+
+--- Q8: Әр кестедегі жазба саны (деректер көлемін тексеру)
+SELECT 'categories' AS table_name, COUNT(*) AS row_count FROM categories
+UNION ALL SELECT 'suppliers', COUNT(*) FROM suppliers
+UNION ALL SELECT 'warehouses', COUNT(*) FROM warehouses
+UNION ALL SELECT 'warehouse_locations', COUNT(*) FROM warehouse_locations
+UNION ALL SELECT 'employees', COUNT(*) FROM employees
+UNION ALL SELECT 'products', COUNT(*) FROM products
+UNION ALL SELECT 'warehouse_stock', COUNT(*) FROM warehouse_stock
+UNION ALL SELECT 'purchase_orders', COUNT(*) FROM purchase_orders
+UNION ALL SELECT 'purchase_order_items', COUNT(*) FROM purchase_order_items
+UNION ALL SELECT 'goods_receipts', COUNT(*) FROM goods_receipts
+UNION ALL SELECT 'goods_receipt_items', COUNT(*) FROM goods_receipt_items
+UNION ALL SELECT 'stock_transfers', COUNT(*) FROM stock_transfers
+UNION ALL SELECT 'stock_transfer_items', COUNT(*) FROM stock_transfer_items
+UNION ALL SELECT 'inventory_checks', COUNT(*) FROM inventory_checks
+UNION ALL SELECT 'inventory_check_items', COUNT(*) FROM inventory_check_items
+UNION ALL SELECT 'stock_movements', COUNT(*) FROM stock_movements;
+
++-----------------------+-----------+
+| table_name            | row_count |
++-----------------------+-----------+
+| categories            | 15        |
+| suppliers             | 25        |
+| warehouses            | 10        |
+| warehouse_locations   | 200       |
+| employees             | 120       |
+| products              | 200       |
+| warehouse_stock       | 1191      |
+| purchase_orders       | 400       |
+| purchase_order_items  | 1138      |
+| goods_receipts        | 342       |
+| goods_receipt_items   | 969       |
+| stock_transfers       | 150       |
+| stock_transfer_items  | 352       |
+| inventory_checks      | 60        |
+| inventory_check_items | 307       |
++-----------------------+-----------+
+... (барлығы 16 жол, алғашқы 15 көрсетілді)

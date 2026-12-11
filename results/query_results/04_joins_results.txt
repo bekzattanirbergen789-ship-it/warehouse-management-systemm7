@@ -1,0 +1,251 @@
+##### 04_joins.sql #####
+
+--- J1 [INNER JOIN, 3 кесте]: Тауар + категория + жеткізуші
+SELECT p.product_id, p.product_name, c.category_name, s.company_name AS supplier, p.purchase_price
+FROM products p
+INNER JOIN categories c ON c.category_id = p.category_id
+INNER JOIN suppliers s ON s.supplier_id = p.supplier_id
+ORDER BY p.purchase_price DESC
+LIMIT 15;
+
++------------+------------------------+-----------------+---------------------+----------------+
+| product_id | product_name           | category_name   | supplier            | purchase_price |
++------------+------------------------+-----------------+---------------------+----------------+
+| 182        | Dining Table Premium   | Furniture       | Turan Electronics   | 329 700        |
+| 178        | Bookshelf Premium      | Furniture       | Sary-Arka Trading   | 328 200        |
+| 27         | Steam Iron Premium     | Home Appliances | Baiterek Partners   | 300 900        |
+| 173        | Sofa Bed               | Furniture       | Turan Electronics   | 284 500        |
+| 171        | Bookshelf              | Furniture       | Aktau Marine Supply | 276 900        |
+| 21         | Hair Dryer             | Home Appliances | Tengri Supply       | 246 400        |
+| 179        | Bedside Table Premium  | Furniture       | Ulytau Industrial   | 226 800        |
+| 172        | Bedside Table          | Furniture       | Irtysh Commerce     | 216 800        |
+| 13         | USB-C Cable Premium    | Electronics     | Caspian Imports     | 213 500        |
+| 175        | Dining Table           | Furniture       | Ulytau Industrial   | 205 700        |
+| 170        | Writing Desk           | Furniture       | Ulytau Industrial   | 198 200        |
+| 28         | Hair Dryer Premium     | Home Appliances | Zhetysu Foods       | 197 300        |
+| 26         | Blender Premium        | Home Appliances | Nomad Wholesale     | 186 600        |
+| 23         | Microwave Oven Premium | Home Appliances | Zhetysu Foods       | 185 200        |
+| 180        | Sofa Bed Premium       | Furniture       | Aktau Marine Supply | 185 200        |
++------------+------------------------+-----------------+---------------------+----------------+
+(15 жол)
+
+--- J2 [INNER JOIN, 3 кесте]: Қойма + қалдық + тауар – қалдығы минималды деңгейден төмен позициялар
+SELECT w.warehouse_name, p.product_name, ws.quantity, p.min_stock_level
+FROM warehouse_stock ws
+INNER JOIN warehouses w ON w.warehouse_id = ws.warehouse_id
+INNER JOIN products p ON p.product_id = ws.product_id
+WHERE ws.quantity < p.min_stock_level
+ORDER BY (p.min_stock_level - ws.quantity) DESC
+LIMIT 15;
+
++------------------------------+-------------------------+----------+-----------------+
+| warehouse_name               | product_name            | quantity | min_stock_level |
++------------------------------+-------------------------+----------+-----------------+
+| Central Hub Karaganda        | Shampoo                 | 5        | 57              |
+| East Hub Oskemen             | Iced Tea 1L Premium     | 9        | 60              |
+| Pavlodar Distribution Center | Hoodie                  | 9        | 59              |
+| Taraz Distribution Center    | Hoodie                  | 9        | 59              |
+| South Hub Shymkent           | Hand Cream              | 12       | 60              |
+| Kostanay Distribution Center | Cotton T-Shirt Premium  | 8        | 55              |
+| Central Hub Karaganda        | Tape Measure Premium    | 8        | 52              |
+| Capital Warehouse Astana     | Iced Tea 1L Premium     | 17       | 60              |
+| Capital Warehouse Astana     | Cotton T-Shirt Premium  | 12       | 55              |
+| Pavlodar Distribution Center | Cotton T-Shirt          | 12       | 55              |
+| Taraz Distribution Center    | Dumbbells 5kg Premium   | 15       | 55              |
+| Capital Warehouse Astana     | Jump Rope Premium       | 5        | 44              |
+| West Hub Aktobe              | White Sugar             | 14       | 53              |
+| Taraz Distribution Center    | Folder A4 Premium       | 19       | 57              |
+| Capital Warehouse Astana     | Fabric Softener Premium | 8        | 45              |
++------------------------------+-------------------------+----------+-----------------+
+(15 жол)
+
+--- J3 [INNER JOIN, 4 кесте]: Сатып алу тапсырысы + жеткізуші + қойма + тапсырысты ашқан қызметкер
+SELECT po.po_id, po.order_date, s.company_name, w.warehouse_name,
+       CONCAT(e.first_name, ' ', e.last_name) AS created_by, po.total_amount
+FROM purchase_orders po
+INNER JOIN suppliers s ON s.supplier_id = po.supplier_id
+INNER JOIN warehouses w ON w.warehouse_id = po.warehouse_id
+INNER JOIN employees e ON e.employee_id = po.created_by
+ORDER BY po.total_amount DESC
+LIMIT 10;
+
++-------+------------+---------------------+---------------------------+---------------------+---------------+
+| po_id | order_date | company_name        | warehouse_name            | created_by          | total_amount  |
++-------+------------+---------------------+---------------------------+---------------------+---------------+
+| 132   | 2025-09-01 | Taraz Commerce      | South Hub Shymkent        | Karlygash Abenova   | 37 946 643.72 |
+| 127   | 2025-08-26 | Silk Road Logistics | Central Hub Karaganda     | Aibek Kuanyshev     | 34 649 371.22 |
+| 393   | 2026-10-30 | Altai Materials     | South Hub Shymkent        | Karlygash Abenova   | 33 665 453.32 |
+| 146   | 2025-09-18 | Arman Retail Supply | Central Warehouse Almaty  | Yerlan Tulegenov    | 32 124 424.96 |
+| 235   | 2026-02-03 | Altai Materials     | Taraz Distribution Center | Zhanar Kuanysheva   | 31 667 582.66 |
+| 366   | 2026-09-29 | Silk Road Logistics | West Hub Aktobe           | Nazerke Sadykova    | 30 846 680.20 |
+| 278   | 2026-04-03 | Taraz Commerce      | East Hub Oskemen          | Dias Dauletov       | 30 706 711.48 |
+| 21    | 2025-02-28 | Mangystau Tools     | South Hub Shymkent        | Karlygash Abenova   | 30 438 938.56 |
+| 97    | 2025-07-13 | Alatau Trade LLP    | Capital Warehouse Astana  | Alikhan Kenzhebayev | 28 793 798.56 |
+| 153   | 2025-09-29 | Taraz Commerce      | Central Hub Karaganda     | Aibek Kuanyshev     | 28 078 172.49 |
++-------+------------+---------------------+---------------------------+---------------------+---------------+
+(10 жол)
+
+--- J4 [LEFT JOIN]: Барлық тауар және олардың жөнелтілген (OUT) көлемі (0 болса – қозғалыссыз тауар)
+SELECT p.product_id, p.product_name, COALESCE(SUM(m.quantity), 0) AS shipped_units
+FROM products p
+LEFT JOIN stock_movements m ON m.product_id = p.product_id AND m.movement_type = 'OUT'
+GROUP BY p.product_id, p.product_name
+ORDER BY shipped_units ASC, p.product_id
+LIMIT 15;
+
++------------+-----------------------------+---------------+
+| product_id | product_name                | shipped_units |
++------------+-----------------------------+---------------+
+| 4          | Smart Watch                 | 0             |
+| 20         | Steam Iron                  | 0             |
+| 44         | Orange Juice 1L             | 0             |
+| 66         | Floor Cleaner Premium       | 0             |
+| 72         | Ballpoint Pens 50pcs        | 0             |
+| 87         | Winter Jacket               | 0             |
+| 90         | Wool Socks                  | 0             |
+| 98         | Baseball Cap Premium        | 0             |
+| 115        | Dumbbells 5kg               | 0             |
+| 127        | Engine Oil 5W-40            | 0             |
+| 137        | Spark Plugs Set Premium     | 0             |
+| 2          | Wireless Headphones         | 3             |
+| 179        | Bedside Table Premium       | 3             |
+| 84         | Sticky Notes Premium        | 4             |
+| 10         | Power Bank 20000mAh Premium | 9             |
++------------+-----------------------------+---------------+
+(15 жол)
+
+--- J5 [RIGHT JOIN]: Барлық қоймалар және олардан шыққан ауыстырулар саны (ауыстыруы жоқ қойма да көрінеді)
+SELECT w.warehouse_name, COUNT(t.transfer_id) AS outgoing_transfers
+FROM stock_transfers t
+RIGHT JOIN warehouses w ON w.warehouse_id = t.from_warehouse_id
+GROUP BY w.warehouse_id, w.warehouse_name
+ORDER BY outgoing_transfers DESC;
+
++------------------------------+--------------------+
+| warehouse_name               | outgoing_transfers |
++------------------------------+--------------------+
+| Central Warehouse Almaty     | 48                 |
+| Capital Warehouse Astana     | 30                 |
+| Taraz Distribution Center    | 12                 |
+| South Hub Shymkent           | 11                 |
+| Pavlodar Distribution Center | 11                 |
+| Kostanay Distribution Center | 10                 |
+| East Hub Oskemen             | 9                  |
+| West Hub Aktobe              | 7                  |
+| Central Hub Karaganda        | 6                  |
+| Atyrau Distribution Center   | 6                  |
++------------------------------+--------------------+
+(10 жол)
+
+--- J6 [FULL OUTER JOIN = LEFT JOIN UNION RIGHT JOIN]: Жеткізушілер мен тауарлардың толық сәйкестігі (жұбы жоқтары да көрінеді)
+SELECT s.supplier_id, s.company_name, p.product_id, p.product_name
+FROM suppliers s
+LEFT JOIN products p ON p.supplier_id = s.supplier_id
+UNION
+SELECT s.supplier_id, s.company_name, p.product_id, p.product_name
+FROM suppliers s
+RIGHT JOIN products p ON p.supplier_id = s.supplier_id
+ORDER BY 1, 3
+LIMIT 20;
+
++-------------+---------------------+------------+-----------------------------+
+| supplier_id | company_name        | product_id | product_name                |
++-------------+---------------------+------------+-----------------------------+
+| 1           | Alatau Trade LLP    | 1          | Smartphone                  |
+| 1           | Alatau Trade LLP    | 6          | USB-C Cable                 |
+| 1           | Alatau Trade LLP    | 10         | Power Bank 20000mAh Premium |
+| 1           | Alatau Trade LLP    | 71         | A4 Paper 500 sheets         |
+| 1           | Alatau Trade LLP    | 76         | Folder A4                   |
+| 1           | Alatau Trade LLP    | 80         | Notebook 96 sheets Premium  |
+| 1           | Alatau Trade LLP    | 141        | Cordless Drill              |
+| 1           | Alatau Trade LLP    | 146        | Adjustable Wrench           |
+| 1           | Alatau Trade LLP    | 150        | Screwdriver Set Premium     |
+| 2           | Steppe Distribution | 2          | Wireless Headphones         |
+| 2           | Steppe Distribution | 7          | Laptop Charger              |
+| 2           | Steppe Distribution | 11         | Smart Watch Premium         |
+| 2           | Steppe Distribution | 72         | Ballpoint Pens 50pcs        |
+| 2           | Steppe Distribution | 77         | Sticky Notes                |
+| 2           | Steppe Distribution | 81         | Marker Set Premium          |
++-------------+---------------------+------------+-----------------------------+
+... (барлығы 20 жол, алғашқы 15 көрсетілді)
+
+--- J7 [INNER JOIN, 4 кесте + GROUP BY]: Жеткізуші бойынша қабылдау нәтижесі – келген және жарамсыз тауар үлесі
+SELECT s.company_name,
+       SUM(gri.quantity_received) AS received_units,
+       SUM(gri.quantity_rejected) AS rejected_units,
+       ROUND(SUM(gri.quantity_rejected) * 100.0 / SUM(gri.quantity_received), 2) AS reject_pct
+FROM goods_receipt_items gri
+INNER JOIN goods_receipts gr ON gr.receipt_id = gri.receipt_id
+INNER JOIN purchase_orders po ON po.po_id = gr.po_id
+INNER JOIN suppliers s ON s.supplier_id = po.supplier_id
+GROUP BY s.supplier_id, s.company_name
+ORDER BY reject_pct DESC
+LIMIT 10;
+
++---------------------+----------------+----------------+------------+
+| company_name        | received_units | rejected_units | reject_pct |
++---------------------+----------------+----------------+------------+
+| Tengri Supply       | 2283           | 28             | 1.23       |
+| Caspian Imports     | 4866           | 53             | 1.09       |
+| Aral Distribution   | 8287           | 90             | 1.09       |
+| Altai Materials     | 6184           | 66             | 1.07       |
+| Irtysh Commerce     | 6569           | 68             | 1.04       |
+| Nomad Wholesale     | 4839           | 48             | 0.99       |
+| Dala Premium Goods  | 5444           | 53             | 0.97       |
+| Aktau Marine Supply | 6804           | 63             | 0.93       |
+| Turan Electronics   | 7204           | 64             | 0.89       |
+| Samruk Wholesale    | 5027           | 42             | 0.84       |
++---------------------+----------------+----------------+------------+
+(10 жол)
+
+--- J8 [SELF-кестемен JOIN (2 рет warehouses)]: Ауыстыру бағыты – қайдан және қайда
+SELECT t.transfer_id, wf.warehouse_name AS from_warehouse, wt.warehouse_name AS to_warehouse, t.transfer_date, t.status
+FROM stock_transfers t
+INNER JOIN warehouses wf ON wf.warehouse_id = t.from_warehouse_id
+INNER JOIN warehouses wt ON wt.warehouse_id = t.to_warehouse_id
+ORDER BY t.transfer_date DESC
+LIMIT 10;
+
++-------------+------------------------------+------------------------------+---------------+------------+
+| transfer_id | from_warehouse               | to_warehouse                 | transfer_date | status     |
++-------------+------------------------------+------------------------------+---------------+------------+
+| 150         | Central Warehouse Almaty     | West Hub Aktobe              | 2026-11-24    | In Transit |
+| 149         | South Hub Shymkent           | Kostanay Distribution Center | 2026-11-19    | In Transit |
+| 148         | Atyrau Distribution Center   | Kostanay Distribution Center | 2026-11-15    | Completed  |
+| 147         | Central Warehouse Almaty     | East Hub Oskemen             | 2026-11-08    | Completed  |
+| 146         | Central Warehouse Almaty     | Atyrau Distribution Center   | 2026-10-30    | Completed  |
+| 145         | Central Warehouse Almaty     | West Hub Aktobe              | 2026-10-24    | Completed  |
+| 144         | Pavlodar Distribution Center | Taraz Distribution Center    | 2026-10-21    | Completed  |
+| 143         | Pavlodar Distribution Center | Kostanay Distribution Center | 2026-10-12    | Completed  |
+| 142         | Central Warehouse Almaty     | Kostanay Distribution Center | 2026-10-06    | Completed  |
+| 141         | Central Warehouse Almaty     | Capital Warehouse Astana     | 2026-09-29    | Completed  |
++-------------+------------------------------+------------------------------+---------------+------------+
+(10 жол)
+
+--- J9 [INNER JOIN, 4 кесте]: Инвентаризациядағы айырмалар – қойма, тауар, қызметкер
+SELECT ic.check_date, w.warehouse_name, p.product_name, ici.system_quantity, ici.actual_quantity, ici.difference,
+       CONCAT(e.first_name, ' ', e.last_name) AS conducted_by
+FROM inventory_check_items ici
+INNER JOIN inventory_checks ic ON ic.check_id = ici.check_id
+INNER JOIN warehouses w ON w.warehouse_id = ic.warehouse_id
+INNER JOIN products p ON p.product_id = ici.product_id
+INNER JOIN employees e ON e.employee_id = ic.conducted_by
+WHERE ici.difference <> 0
+ORDER BY ici.difference ASC
+LIMIT 10;
+
++------------+------------------------------+-----------------------+-----------------+-----------------+------------+-------------------+
+| check_date | warehouse_name               | product_name          | system_quantity | actual_quantity | difference | conducted_by      |
++------------+------------------------------+-----------------------+-----------------+-----------------+------------+-------------------+
+| 2025-05-27 | Central Warehouse Almaty     | Sunscreen SPF50       | 388             | 382             | -6         | Rustem Ismailov   |
+| 2025-08-09 | Central Warehouse Almaty     | Lipstick Premium      | 227             | 221             | -6         | Aibek Akhmetov    |
+| 2026-01-08 | Central Warehouse Almaty     | Tape Measure          | 361             | 355             | -6         | Rustem Ismailov   |
+| 2026-07-04 | Capital Warehouse Astana     | Bird Seed             | 239             | 233             | -6         | Symbat Tulegenova |
+| 2026-07-06 | Pavlodar Distribution Center | Toilet Cleaner        | 37              | 31              | -6         | Madina Nurpeisova |
+| 2025-06-23 | Central Hub Karaganda        | Tennis Racket Premium | 261             | 256             | -5         | Alikhan Ospanov   |
+| 2025-07-09 | South Hub Shymkent           | Bleach                | 279             | 274             | -5         | Olzhas Rakhimov   |
+| 2025-11-24 | Taraz Distribution Center    | Hand Cream Premium    | 280             | 275             | -5         | Aigerim Tursynova |
+| 2026-02-18 | Capital Warehouse Astana     | Dumbbells 5kg         | 317             | 312             | -5         | Symbat Tulegenova |
+| 2026-04-21 | Atyrau Distribution Center   | Jeans                 | 51              | 46              | -5         | Nursultan Ospanov |
++------------+------------------------------+-----------------------+-----------------+-----------------+------------+-------------------+
+(10 жол)
